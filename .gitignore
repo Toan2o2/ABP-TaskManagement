@@ -1,0 +1,36 @@
+# --- Visual Studio / .NET Core ---
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+
+# VỚI DỰ ÁN HỌC TẬP: ĐỪNG CHẶN NHỮNG FILE NÀY
+# (Đã bỏ chặn appsettings để giữ lại Connection String)
+# appsettings.Development.json  <-- Đã bỏ dòng này
+# appsettings.json              <-- Đã bỏ dòng này
+
+# Chỉ chặn file log rác
+Logs/
+
+# --- Angular / NodeJS ---
+# Bắt buộc phải chặn cái này (nặng lắm)
+node_modules/
+
+# Các thư mục build tạm
+dist/
+tmp/
+out-tsc/
+bazel-out/
+
+# --- IDE & Editor ---
+.idea/
+# .vscode/  <-- Có thể bỏ comment dòng này nếu bạn muốn chặn setting của VS Code
+*.swp
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+.agent
+.cursorrules
+.ai-devkit.json

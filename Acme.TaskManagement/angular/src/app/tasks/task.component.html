@@ -1,0 +1,180 @@
+<div class="card">
+  <div class="card-header">
+    <div class="row">
+      <div class="col col-md-6">
+        <h5 class="card-title">{{ '::Menu:Tasks' | abpLocalization }}</h5>
+      </div>
+      <div class="col col-md-6 text-end">
+        <button *abpPermission="'TaskManagement.Create'" class="btn btn-primary" type="button" (click)="createTask()">
+          <i class="fa fa-plus me-1"></i>
+          <span>{{ '::NewTask' | abpLocalization }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="card-body">
+    <!-- Filter Section -->
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <!-- Search Text Filter -->
+          <div class="col-md-4">
+            <label for="filter-search" class="form-label">
+              <i class="fa fa-search me-1"></i>{{ '::Search' | abpLocalization }}
+            </label>
+            <div class="input-group">
+              <input
+                type="text"
+                id="filter-search"
+                class="form-control"
+                [(ngModel)]="searchText"
+                (keyup.enter)="applyFilters()"
+                [placeholder]="('::SearchPlaceholder' | abpLocalization) || 'Search by title or description...'"
+              />
+              <button
+                *ngIf="searchText"
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="searchText = ''; applyFilters()"
+                [title]="('::Clear' | abpLocalization) || 'Clear search'"
+              >
+                <i class="fa fa-times"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Status Filter -->
+          <div class="col-md-4">
+            <label for="filter-status" class="form-label">
+              <i class="fa fa-filter me-1"></i>{{ '::Status' | abpLocalization }}
+            </label>
+            <select
+              id="filter-status"
+              class="form-select"
+              [(ngModel)]="selectedStatus"
+              (change)="applyFilters()"
+            >
+              <option *ngFor="let option of filterStatusOptions" [ngValue]="option.value">
+                {{ option.labelKey | abpLocalization }}
+              </option>
+            </select>
+          </div>
+          <!-- Assigned User Filter -->
+          <div class="col-md-4">
+            <label for="filter-user" class="form-label">
+              <i class="fa fa-user me-1"></i>{{ '::AssignedUser' | abpLocalization }}
+            </label>
+            <select
+              id="filter-user"
+              class="form-select"
+              [(ngModel)]="selectedUserId"
+              (change)="applyFilters()"
+            >
+              <option [ngValue]="null">-- {{ '::All' | abpLocalization }} --</option>
+              <option *ngFor="let user of users" [ngValue]="user.id">
+                {{ user.displayName || user.userName }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Data Table -->
+    <ngx-datatable [rows]="task.items" [count]="task.totalCount" [list]="list" default>
+      <!-- Title Column -->
+      <ngx-datatable-column [name]="'::Title' | abpLocalization" prop="title"></ngx-datatable-column>
+      <!-- Description Column -->
+      <ngx-datatable-column [name]="'::Description' | abpLocalization" prop="description">
+        <ng-template let-row="row" ngx-datatable-cell-template>
+          {{ row.description || '-' }}
+        </ng-template>
+      </ngx-datatable-column>
+      <!-- Status Column -->
+      <ngx-datatable-column [name]="'::Status' | abpLocalization" prop="taskStatus">
+        <ng-template let-row="row" ngx-datatable-cell-template>
+          <span [ngClass]="getStatusBadgeClass(row.taskStatus)">
+            {{ getStatusLabelKey(row.taskStatus) | abpLocalization }}
+          </span>
+        </ng-template>
+      </ngx-datatable-column>
+      <!-- Assigned User Column -->
+      <ngx-datatable-column [name]="'::AssignedUser' | abpLocalization" prop="assignedUserName">
+        <ng-template let-row="row" ngx-datatable-cell-template>
+          {{ row.assignedUserName || ('::Unassigned' | abpLocalization) }}
+        </ng-template>
+      </ngx-datatable-column>
+      <!-- Created Date Column -->
+      <ngx-datatable-column [name]="'::CreatedDate' | abpLocalization" prop="creationTime">
+        <ng-template let-row="row" ngx-datatable-cell-template>
+          {{ row.creationTime | localizedDate: 'short' }}
+        </ng-template>
+      </ngx-datatable-column>
+      <!-- Actions Column -->
+      <ngx-datatable-column [name]="'::Actions' | abpLocalization" [maxWidth]="150" [sortable]="false">
+        <ng-template let-row="row" ngx-datatable-cell-template>
+          <div ngbDropdown container="body" class="d-inline-block">
+            <button class="btn btn-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true"
+              ngbDropdownToggle>
+              <i class="fa fa-cog me-1"></i>{{ '::Actions' | abpLocalization }}
+            </button>
+            <div ngbDropdownMenu>
+              <button *abpPermission="'TaskManagement.Edit'" ngbDropdownItem (click)="editTask(row.id)">
+                {{ '::Edit' | abpLocalization }}
+              </button>
+              <button *abpPermission="'TaskManagement.Delete'" ngbDropdownItem (click)="delete(row.id)">
+                {{ '::Delete' | abpLocalization }}
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </ngx-datatable-column>
+    </ngx-datatable>
+  </div>
+</div>
+<!-- Create/Edit Modal -->
+<abp-modal [(visible)]="isModalOpen">
+  <ng-template #abpHeader>
+    <h3>{{ (selectedTask.id ? '::EditTask' : '::NewTask') | abpLocalization }}</h3>
+  </ng-template>
+  <ng-template #abpBody>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <!-- Title Field -->
+      <div class="mb-3">
+        <label for="task-title" class="form-label">{{ '::Title' | abpLocalization }} *</label>
+        <input type="text" id="task-title" class="form-control" formControlName="title" autofocus />
+      </div>
+      <!-- Description Field -->
+      <div class="mb-3">
+        <label for="task-description" class="form-label">{{ '::Description' | abpLocalization }}</label>
+        <textarea id="task-description" class="form-control" formControlName="description" rows="4"></textarea>
+      </div>
+      <!-- Status Field -->
+      <div class="mb-3">
+        <label for="task-status" class="form-label">{{ '::Status' | abpLocalization }} *</label>
+        <select id="task-status" class="form-select" formControlName="taskStatus">
+          <option *ngFor="let option of statusOptions" [value]="option.value">
+            {{ option.labelKey | abpLocalization }}
+          </option>
+        </select>
+      </div>
+      <!-- Assigned User Field -->
+      <div class="mb-3">
+        <label for="task-assigned-user" class="form-label">{{ '::AssignedUser' | abpLocalization }}</label>
+        <select id="task-assigned-user" class="form-select" formControlName="assignedUserId">
+          <option [value]="null">-- {{ '::Unassigned' | abpLocalization }} --</option>
+          <option *ngFor="let user of users" [value]="user.id">
+            {{ user.displayName || user.userName }}
+          </option>
+        </select>
+      </div>
+    </form>
+  </ng-template>
+  <ng-template #abpFooter>
+    <button type="button" class="btn btn-secondary" abpClose>
+      {{ '::Cancel' | abpLocalization }}
+    </button>
+    <button class="btn btn-primary" (click)="save()" [disabled]="form.invalid">
+      <i class="fa fa-check me-1"></i>
+      {{ '::Save' | abpLocalization }}
+    </button>
+  </ng-template>
+</abp-modal>
